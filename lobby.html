@@ -1,0 +1,763 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lobby – BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .page-main { padding: 32px 0 60px; }
+
+    .lobby-header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 16px; margin-bottom: 32px; flex-wrap: wrap;
+    }
+    .lobby-header__left h2 { margin-bottom: 4px; }
+
+    .lobby-code-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: var(--accent-dim); border: 1px solid rgba(37,99,235,0.25);
+      border-radius: 20px; padding: 6px 14px; font-size: 0.9rem; font-weight: 700;
+      color: var(--accent); letter-spacing: 0.08em; font-family: 'Courier New', monospace;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .lobby-code-pill:hover { background: rgba(37,99,235,0.25); }
+    .lobby-code-pill__label {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--text-muted); font-family: 'Inter', sans-serif;
+    }
+
+    .lobby-grid { display: grid; grid-template-columns: 1fr 300px; gap: 20px; align-items: start; }
+    @media (max-width: 720px) { .lobby-grid { grid-template-columns: 1fr; } }
+
+    .section-card {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); overflow: hidden; margin-bottom: 20px;
+    }
+    .section-card__header {
+      padding: 16px 20px; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .section-card__header h3 { font-size: 0.95rem; }
+
+    /* Bet Cards */
+    .bet-card { padding: 18px 20px; border-bottom: 1px solid var(--border); }
+    .bet-card:last-child { border-bottom: none; }
+
+    .bet-card__header {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 10px; margin-bottom: 6px;
+    }
+    .bet-card__title { font-size: 0.95rem; font-weight: 700; color: var(--text); flex: 1; }
+    .bet-card__meta {
+      display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex-wrap: wrap;
+    }
+    .bet-card__meta span { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Vote Buttons */
+    .vote-row { display: flex; gap: 8px; margin-top: 10px; }
+    .vote-btn {
+      flex: 1; padding: 8px 12px; border-radius: var(--radius-sm);
+      border: 1.5px solid var(--border); background: transparent;
+      color: var(--text-muted); font-size: 0.82rem; font-weight: 600;
+      font-family: inherit; cursor: pointer; transition: all var(--transition);
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .vote-btn:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); background: var(--accent-dim); }
+    .vote-btn.voted-yes  { border-color: var(--green); color: var(--green); background: var(--green-dim); }
+    .vote-btn.voted-no   { border-color: var(--red);   color: var(--red);   background: var(--red-dim); }
+    .vote-btn.other-yes  { border-color: var(--green); color: var(--green); background: var(--green-dim); opacity: 0.45; }
+    .vote-btn.other-no   { border-color: var(--red);   color: var(--red);   background: var(--red-dim);   opacity: 0.45; }
+    .vote-btn:disabled   { cursor: default; }
+    .vote-count {
+      font-size: 0.73rem; background: rgba(255,255,255,0.1);
+      border-radius: 10px; padding: 1px 6px; font-weight: 700;
+    }
+
+    /* Stake badge */
+    .stake-badge {
+      display: inline-flex; align-items: center; gap: 3px;
+      padding: 2px 7px; background: var(--accent-dim); color: var(--accent);
+      border-radius: 20px; font-size: 0.72rem; font-weight: 700;
+    }
+
+    /* Close button */
+    .close-btn { color: var(--text-muted) !important; font-size: 0.72rem !important; }
+
+    /* Result box */
+    .result-box {
+      margin-top: 10px; padding: 12px 14px;
+      background: var(--bg-input); border-radius: var(--radius-sm);
+    }
+    .result-bar {
+      display: flex; height: 6px; border-radius: 3px; overflow: hidden;
+      margin-bottom: 8px; background: var(--border);
+    }
+    .result-bar__yes { background: var(--green); transition: width 0.4s ease; }
+    .result-bar__no  { background: var(--red);   transition: width 0.4s ease; }
+    .result-counts {
+      display: flex; gap: 14px; font-size: 0.8rem; flex-wrap: wrap; align-items: center;
+    }
+    .winner-tag {
+      font-size: 0.78rem; font-weight: 700; color: var(--accent);
+      background: var(--accent-dim); padding: 2px 8px; border-radius: 20px;
+    }
+
+    /* Resolve row */
+    .resolve-row {
+      display: flex; align-items: center; gap: 8px; margin-top: 12px;
+      padding-top: 10px; border-top: 1px solid var(--border); flex-wrap: wrap;
+    }
+    .resolve-btn { width: auto !important; font-size: 0.78rem !important; }
+    .resolve-yes { border-color: var(--green) !important; color: var(--green) !important; }
+    .resolve-yes:hover { background: var(--green-dim) !important; }
+    .resolve-no  { border-color: var(--red)   !important; color: var(--red)   !important; }
+    .resolve-no:hover  { background: var(--red-dim)   !important; }
+
+    /* Members */
+    .members-list { padding: 4px 0; }
+    .member-row {
+      display: flex; align-items: center; gap: 10px; padding: 9px 16px;
+      border-bottom: 1px solid var(--border); transition: background var(--transition);
+    }
+    .member-row:last-child { border-bottom: none; }
+    .member-row:hover { background: var(--bg-input); }
+    .member-row__info { flex: 1; min-width: 0; }
+    .member-row__name {
+      font-size: 0.85rem; font-weight: 600; color: var(--text);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .member-row__points { font-size: 0.82rem; font-weight: 700; color: var(--text); flex-shrink: 0; }
+    .owner-badge {
+      font-size: 0.62rem; font-weight: 700; background: var(--accent-dim);
+      color: var(--accent); padding: 1px 5px; border-radius: 4px;
+      text-transform: uppercase; letter-spacing: 0.04em;
+    }
+
+    /* Share Box */
+    .share-box {
+      background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 20px; text-align: center;
+    }
+    .share-box h3 { font-size: 0.92rem; margin-bottom: 4px; }
+    .share-box p  { font-size: 0.8rem; margin-bottom: 14px; }
+    .big-code {
+      font-size: 1.7rem; font-weight: 800; color: var(--accent);
+      letter-spacing: 0.14em; font-family: 'Courier New', monospace;
+      background: var(--accent-dim); border-radius: var(--radius-sm);
+      padding: 10px 16px; display: block; margin-bottom: 10px;
+    }
+
+    /* Leaderboard link */
+    .leaderboard-link {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 14px 16px; background: var(--bg-card); border: 1px solid var(--border);
+      border-radius: var(--radius); text-decoration: none; transition: all var(--transition);
+      margin-bottom: 16px;
+    }
+    .leaderboard-link:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .leaderboard-link__left { display: flex; align-items: center; gap: 10px; }
+    .leaderboard-link__icon { font-size: 1.4rem; }
+    .leaderboard-link__title { font-size: 0.9rem; font-weight: 700; color: var(--text); }
+    .leaderboard-link__sub   { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* Empty State */
+    .empty-state { text-align: center; padding: 36px 20px; }
+    .empty-state__icon { font-size: 2rem; margin-bottom: 8px; opacity: 0.35; }
+    .empty-state p { font-size: 0.85rem; color: var(--text-muted); margin-bottom: 14px; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px 20px; font-size: 0.88rem; font-weight: 500; color: var(--text);
+      box-shadow: var(--shadow); z-index: 300; transition: transform 0.3s ease;
+      white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* Modal */
+    .modal-overlay {
+      display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65);
+      z-index: 200; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 28px; width: 100%; max-width: 460px; box-shadow: var(--shadow);
+      max-height: 90vh; overflow-y: auto;
+    }
+    .modal__header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 22px; }
+    .modal__title { font-size: 1.1rem; font-weight: 700; }
+    .modal__close {
+      background: none; border: none; color: var(--text-muted); font-size: 1.3rem;
+      cursor: pointer; padding: 4px; line-height: 1; transition: color var(--transition);
+    }
+    .modal__close:hover { color: var(--text); }
+
+    /* Stake Toggle */
+    .stake-row { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .toggle-switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+    .toggle-switch input { opacity: 0; width: 0; height: 0; }
+    .toggle-track {
+      position: absolute; inset: 0; background: var(--border);
+      border-radius: 11px; cursor: pointer; transition: background var(--transition);
+    }
+    .toggle-track::before {
+      content: ''; position: absolute; width: 16px; height: 16px;
+      left: 3px; top: 3px; background: white; border-radius: 50%;
+      transition: transform var(--transition);
+    }
+    .toggle-switch input:checked + .toggle-track { background: var(--accent); }
+    .toggle-switch input:checked + .toggle-track::before { transform: translateX(16px); }
+    .stake-input-wrap { display: none; }
+    .stake-input-wrap.show { display: block; }
+    input[type="datetime-local"] { color-scheme: dark; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar__logo">Bet<span>Circle</span></a>
+    <div class="navbar__actions">
+      <div class="points-badge"><span>🎯</span><span id="points-val">–</span></div>
+      <a href="profile.html" class="avatar" id="nav-avatar" style="text-decoration:none" title="Mein Profil">?</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Theme wechseln">☀️</button>
+      <button class="btn btn--ghost btn--sm" onclick="handleLogout()">Abmelden</button>
+    </div>
+  </nav>
+
+  <main class="page-main">
+    <div class="container--wide">
+      <a href="dashboard.html" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);text-decoration:none;font-size:0.85rem;font-weight:500;margin-bottom:24px;transition:color 0.18s ease" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">← Dashboard</a>
+
+      <div class="lobby-header fade-in">
+        <div class="lobby-header__left">
+          <h2 id="lobby-name">Lädt…</h2>
+          <p id="lobby-desc" style="font-size:0.88rem"></p>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+          <div class="lobby-code-pill" onclick="copyCode()" title="Code kopieren">
+            <span class="lobby-code-pill__label">Code</span>
+            <span id="lobby-code">––––</span>
+          </div>
+          <span style="font-size:0.7rem;color:var(--text-muted)">Klicken zum Kopieren</span>
+        </div>
+      </div>
+
+      <div class="lobby-grid">
+        <div>
+          <div class="section-card fade-in">
+            <div class="section-card__header">
+              <h3>Wetten</h3>
+              <div style="display:flex;gap:8px;align-items:center">
+                <span class="tag tag--muted" id="bet-count">0</span>
+                <button class="btn btn--primary btn--sm" onclick="showBetModal()" style="width:auto">+ Neue Wette</button>
+              </div>
+            </div>
+            <div id="bets-container">
+              <div class="empty-state">
+                <div class="empty-state__icon">🎲</div>
+                <p>Noch keine Wetten.<br>Starte die erste Wette!</p>
+                <button class="btn btn--primary" onclick="showBetModal()" style="max-width:200px;margin:0 auto">Wette erstellen</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:16px">
+          <!-- Leaderboard link -->
+          <a href="" id="leaderboard-link" class="leaderboard-link fade-in">
+            <div class="leaderboard-link__left">
+              <div class="leaderboard-link__icon">🏆</div>
+              <div>
+                <div class="leaderboard-link__title">Rangliste</div>
+                <div class="leaderboard-link__sub">Wer führt die Lobby?</div>
+              </div>
+            </div>
+            <span style="color:var(--text-muted)">→</span>
+          </a>
+
+          <div class="section-card fade-in">
+            <div class="section-card__header">
+              <h3>Mitglieder</h3>
+              <span class="tag tag--accent" id="member-count">0</span>
+            </div>
+            <div class="members-list" id="members-container">
+              <div class="empty-state" style="padding:20px"><p style="font-size:0.82rem">Lädt…</p></div>
+            </div>
+          </div>
+
+          <div class="share-box fade-in">
+            <h3>Freunde einladen</h3>
+            <p>Code teilen – sie joinen direkt.</p>
+            <span class="big-code" id="share-code">––––</span>
+            <button class="btn btn--ghost btn--sm" onclick="copyCode()" style="width:100%">📋 Code kopieren</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Create Bet Modal -->
+  <div class="modal-overlay" id="bet-modal" onclick="if(event.target===this)hideBetModal()">
+    <div class="modal">
+      <div class="modal__header">
+        <span class="modal__title">Neue Wette 🎲</span>
+        <button class="modal__close" onclick="hideBetModal()">✕</button>
+      </div>
+      <div id="bet-alert" class="alert alert--error"></div>
+      <div class="form-group">
+        <label for="bet-title">Frage / Behauptung</label>
+        <input type="text" id="bet-title" placeholder='z.B. "Schweiz kommt ins WM-Finale"' maxlength="120" />
+      </div>
+      <div class="form-group">
+        <label for="bet-desc">Details <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+        <input type="text" id="bet-desc" placeholder="Mehr Kontext zur Wette…" maxlength="200" />
+      </div>
+      <div class="form-group">
+        <label for="bet-deadline">Deadline <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+        <input type="datetime-local" id="bet-deadline" />
+      </div>
+      <div class="stake-row">
+        <label class="toggle-switch">
+          <input type="checkbox" id="stake-toggle" onchange="toggleStake(this.checked)" />
+          <span class="toggle-track"></span>
+        </label>
+        <span style="font-size:0.88rem;font-weight:500;color:var(--text)">Einsatz aktivieren</span>
+        <span style="font-size:0.78rem;color:var(--text-muted)">(Punkte)</span>
+      </div>
+      <div class="stake-input-wrap" id="stake-input-wrap">
+        <div class="form-group">
+          <label for="bet-stake">Einsatz pro Person (Punkte)</label>
+          <input type="number" id="bet-stake" placeholder="z.B. 10" min="1" max="500" />
+        </div>
+      </div>
+      <button class="btn btn--primary" id="create-bet-btn" onclick="handleCreateBet()">Wette erstellen 🎲</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ─── Theme ───────────────────────────────────────────────────
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeBtn(savedTheme);
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateThemeBtn(next);
+    }
+    function updateThemeBtn(t) {
+      document.querySelectorAll('.theme-toggle').forEach(b => b.textContent = t === 'dark' ? '☀️' : '🌙');
+    }
+
+    // ─── Init ────────────────────────────────────────────────────
+    let lobbyData   = null;
+    let currentUser = null;
+    let allEntries  = [];
+    let allBets     = [];
+
+    const lobbyId = new URLSearchParams(window.location.search).get('id');
+    if (!lobbyId) window.location.href = 'dashboard.html';
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return window.location.href = 'index.html';
+
+      const { data: profile } = await sb.from('users').select('*').eq('id', session.user.id).single();
+      if (!profile) return window.location.href = 'index.html';
+      currentUser = profile;
+      setAvatar(document.getElementById('nav-avatar'), profile);
+      document.getElementById('points-val').textContent  = profile.points;
+
+      const { data: lobby, error: lobbyErr } = await sb.from('lobbies').select('*').eq('id', lobbyId).single();
+      if (lobbyErr || !lobby) { alert('Lobby nicht gefunden.'); return window.location.href = 'dashboard.html'; }
+
+      lobbyData = lobby;
+      document.getElementById('lobby-name').textContent  = lobby.name;
+      document.getElementById('lobby-code').textContent  = lobby.code;
+      document.getElementById('share-code').textContent  = lobby.code;
+      document.getElementById('leaderboard-link').href   = `leaderboard.html?id=${lobby.id}`;
+      document.title = `${lobby.name} – BetCircle`;
+
+      await Promise.all([loadMembers(lobby.id, lobby.owner_id), loadBets(lobby.id)]);
+    })();
+
+    // ─── Load Members ────────────────────────────────────────────
+    async function loadMembers(lId, ownerId) {
+      const { data: members } = await sb
+        .from('lobby_members')
+        .select('user_id, joined_at, users(username, points)')
+        .eq('lobby_id', lId)
+        .order('joined_at', { ascending: true });
+
+      if (!members) return;
+      document.getElementById('member-count').textContent = members.length;
+      document.getElementById('members-container').innerHTML = members.map(m => {
+        const u = m.users;
+        const isOwner = m.user_id === ownerId;
+        const isMe    = m.user_id === currentUser.id;
+        return `
+          <div class="member-row">
+            <div class="avatar" style="width:28px;height:28px;font-size:0.7rem;flex-shrink:0">${u.username.charAt(0).toUpperCase()}</div>
+            <div class="member-row__info">
+              <div class="member-row__name">
+                ${escHtml(u.username)}
+                ${isMe    ? '<span class="owner-badge" style="background:var(--green-dim);color:var(--green)">Du</span>' : ''}
+                ${isOwner ? '<span class="owner-badge">Host</span>' : ''}
+              </div>
+            </div>
+            <div class="member-row__points">🎯 ${u.points}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ─── Load Bets ───────────────────────────────────────────────
+    async function loadBets(lId) {
+      const { data: bets } = await sb
+        .from('bets').select('*, users(username)').eq('lobby_id', lId)
+        .order('created_at', { ascending: false });
+
+      if (!bets || bets.length === 0) {
+        document.getElementById('bet-count').textContent = '0';
+        document.getElementById('bets-container').innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state__icon">🎲</div>
+            <p>Noch keine Wetten.<br>Starte die erste Wette!</p>
+            <button class="btn btn--primary" onclick="showBetModal()" style="max-width:200px;margin:0 auto">Wette erstellen</button>
+          </div>`;
+        return;
+      }
+
+      const betIds = bets.map(b => b.id);
+      const { data: entries } = await sb.from('bet_entries').select('*').in('bet_id', betIds);
+      allEntries = entries || [];
+      allBets    = bets;
+      document.getElementById('bet-count').textContent = bets.length;
+      renderBets(bets);
+    }
+
+    // ─── Render Bets ─────────────────────────────────────────────
+    function renderBets(bets) {
+      document.getElementById('bets-container').innerHTML = bets.map(bet => {
+        const entries   = allEntries.filter(e => e.bet_id === bet.id);
+        const yesCount  = entries.filter(e => e.choice === 'ja').length;
+        const noCount   = entries.filter(e => e.choice === 'nein').length;
+        const myEntry   = entries.find(e => e.user_id === currentUser.id);
+        const isClosed  = bet.status !== 'open';
+        const isCreator = bet.creator_id === currentUser.id;
+        const isResolved = bet.status === 'resolved';
+        const deadline  = bet.deadline
+          ? new Date(bet.deadline).toLocaleString('de-CH', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' })
+          : null;
+
+        let yesClass = '', noClass = '';
+        if (myEntry) {
+          yesClass = myEntry.choice === 'ja'   ? 'voted-yes' : 'other-yes';
+          noClass  = myEntry.choice === 'nein' ? 'voted-no'  : 'other-no';
+        }
+
+        const total  = yesCount + noCount;
+        const yesPct = total > 0 ? Math.round((yesCount / total) * 100) : 50;
+        const noPct  = 100 - yesPct;
+
+        const statusTag = bet.status === 'open'
+          ? '<span class="tag tag--green">Offen</span>'
+          : bet.status === 'closed'
+          ? '<span class="tag tag--muted">Geschlossen</span>'
+          : '<span class="tag tag--accent">✓ Aufgelöst</span>';
+
+        const resultBox = isClosed ? `
+          <div class="result-box">
+            <div class="result-bar">
+              <div class="result-bar__yes" style="width:${yesPct}%"></div>
+              <div class="result-bar__no"  style="width:${noPct}%"></div>
+            </div>
+            <div class="result-counts">
+              <span style="color:var(--green)">✅ Ja: <strong>${yesCount}</strong></span>
+              <span style="color:var(--red)">❌ Nein: <strong>${noCount}</strong></span>
+              ${bet.winner ? `<span class="winner-tag">🏆 ${bet.winner === 'ja' ? 'Ja' : 'Nein'} gewinnt</span>` : ''}
+            </div>
+            ${myEntry ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:6px">
+              Dein Tipp: <strong>${myEntry.choice === 'ja' ? '✅ Ja' : '❌ Nein'}</strong>
+              ${isResolved && bet.winner
+                ? (myEntry.choice === bet.winner
+                  ? `<span style="color:var(--green);margin-left:4px">🎉 Gewonnen${bet.stake > 0 ? ' +' + bet.stake + ' Punkte' : ''}!</span>`
+                  : `<span style="color:var(--red);margin-left:4px">Verloren</span>`)
+                : ''}
+            </p>` : ''}
+            ${isCreator && !isResolved ? `
+              <div class="resolve-row">
+                <span style="font-size:0.78rem;color:var(--text-muted);flex:1">Gewinner bestimmen:</span>
+                <button class="btn btn--ghost btn--sm resolve-btn resolve-yes" onclick="handleResolve('${bet.id}', 'ja', ${bet.stake})">✅ Ja gewinnt</button>
+                <button class="btn btn--ghost btn--sm resolve-btn resolve-no"  onclick="handleResolve('${bet.id}', 'nein', ${bet.stake})">❌ Nein gewinnt</button>
+              </div>` : ''}
+          </div>` : '';
+
+        return `
+          <div class="bet-card" id="bet-${bet.id}">
+            <div class="bet-card__header">
+              <div class="bet-card__title">${escHtml(bet.title)}</div>
+              <div style="display:flex;gap:6px;align-items:center">
+                ${statusTag}
+                ${isCreator && bet.status === 'open'
+                  ? `<button class="btn btn--ghost btn--sm close-btn" onclick="handleCloseBet('${bet.id}')" style="width:auto;padding:3px 8px">Schliessen</button>`
+                  : ''}
+              </div>
+            </div>
+            <div class="bet-card__meta">
+              <span>von ${escHtml(bet.users.username)}</span>
+              ${deadline ? `<span>⏰ ${deadline}</span>` : ''}
+              ${bet.stake > 0 ? `<span class="stake-badge">🎯 ${bet.stake} Punkte</span>` : ''}
+              ${bet.description ? `<span style="font-style:italic">${escHtml(bet.description)}</span>` : ''}
+            </div>
+            ${!isClosed ? `
+              <div class="vote-row">
+                <button class="vote-btn ${yesClass}" onclick="handleVote('${bet.id}', 'ja')" ${myEntry ? 'disabled' : ''}>
+                  <span>✅ Ja</span><span class="vote-count">${yesCount}</span>
+                </button>
+                <button class="vote-btn ${noClass}" onclick="handleVote('${bet.id}', 'nein')" ${myEntry ? 'disabled' : ''}>
+                  <span>❌ Nein</span><span class="vote-count">${noCount}</span>
+                </button>
+              </div>
+              ${myEntry ? `<p style="font-size:0.75rem;color:var(--text-muted);margin-top:8px">Dein Tipp: <strong>${myEntry.choice === 'ja' ? '✅ Ja' : '❌ Nein'}</strong></p>` : ''}
+            ` : resultBox}
+          </div>`;
+      }).join('');
+    }
+
+    // ─── Vote ────────────────────────────────────────────────────
+    async function handleVote(betId, choice) {
+      document.getElementById(`bet-${betId}`).querySelectorAll('.vote-btn').forEach(b => b.disabled = true);
+      try {
+        const { error } = await sb.from('bet_entries').insert({ bet_id: betId, user_id: currentUser.id, choice });
+        if (error) throw error;
+        allEntries.push({ bet_id: betId, user_id: currentUser.id, choice });
+        const { data: bets } = await sb.from('bets').select('*, users(username)').eq('lobby_id', lobbyData.id).order('created_at', { ascending: false });
+        if (bets) { allBets = bets; renderBets(bets); }
+        showToast('Tipp gespeichert! 🎯');
+      } catch (err) {
+        showToast('Fehler: ' + (err.message || 'Tippen fehlgeschlagen'), true);
+        document.getElementById(`bet-${betId}`).querySelectorAll('.vote-btn').forEach(b => b.disabled = false);
+      }
+    }
+
+    // ─── Close Bet ───────────────────────────────────────────────
+    async function handleCloseBet(betId) {
+      if (!confirm('Wette schliessen? Danach können keine neuen Tipps mehr abgegeben werden.')) return;
+      try {
+        const { error } = await sb.from('bets').update({ status: 'closed' }).eq('id', betId);
+        if (error) throw error;
+        await loadBets(lobbyData.id);
+        showToast('Wette geschlossen 🔒');
+      } catch (err) {
+        showToast('Fehler: ' + err.message, true);
+      }
+    }
+
+    // ─── Resolve Bet & Distribute Points ─────────────────────────
+    async function handleResolve(betId, winner, stake) {
+      const winnerLabel = winner === 'ja' ? '✅ Ja' : '❌ Nein';
+      if (!confirm(`"${winnerLabel}" als Gewinner bestätigen?\n\nDas kann nicht rückgängig gemacht werden.`)) return;
+
+      try {
+        // 1. Bet als resolved markieren
+        const { error: betErr } = await sb.from('bets')
+          .update({ status: 'resolved', winner })
+          .eq('id', betId);
+        if (betErr) throw betErr;
+
+        // 2. Punkte verteilen wenn Einsatz > 0
+        if (stake > 0) {
+          const entries = allEntries.filter(e => e.bet_id === betId);
+          const winners = entries.filter(e => e.choice === winner);
+          const losers  = entries.filter(e => e.choice !== winner);
+
+          // Gewinner bekommen Einsatz zurück + Anteil der Verlierer
+          // Simples System: Gewinner bekommen ihren Einsatz × 2 (falls gleich viele), sonst proportional
+          const totalPot   = entries.length * stake;
+          const perWinner  = winners.length > 0 ? Math.floor(totalPot / winners.length) : 0;
+
+          const updates = [];
+
+          for (const w of winners) {
+            updates.push(
+              sb.from('users').rpc ? null :
+              sb.from('users')
+                .update({ points: sb.rpc ? undefined : undefined })
+                .eq('id', w.user_id)
+            );
+            // Transaktion loggen
+            await sb.from('transactions').insert({
+              user_id: w.user_id,
+              amount:  perWinner - stake,   // Nettogewinn (Einsatz war schon abgezogen)
+              reason:  `Wette gewonnen: ${allBets.find(b => b.id === betId)?.title || betId}`
+            });
+            // Punkte erhöhen
+            const { data: usr } = await sb.from('users').select('points').eq('id', w.user_id).single();
+            if (usr) await sb.from('users').update({ points: usr.points + perWinner }).eq('id', w.user_id);
+          }
+
+          for (const l of losers) {
+            await sb.from('transactions').insert({
+              user_id: l.user_id,
+              amount:  -stake,
+              reason:  `Wette verloren: ${allBets.find(b => b.id === betId)?.title || betId}`
+            });
+            const { data: usr } = await sb.from('users').select('points').eq('id', l.user_id).single();
+            if (usr) await sb.from('users').update({ points: Math.max(0, usr.points - stake) }).eq('id', l.user_id);
+          }
+
+          // Eigene Punkte lokal aktualisieren
+          const myEntry = allEntries.find(e => e.bet_id === betId && e.user_id === currentUser.id);
+          if (myEntry) {
+            if (myEntry.choice === winner) {
+              currentUser.points += (perWinner - stake);
+            } else {
+              currentUser.points = Math.max(0, currentUser.points - stake);
+            }
+            document.getElementById('points-val').textContent = currentUser.points;
+          }
+        }
+
+        await loadBets(lobbyData.id);
+        await loadMembers(lobbyData.id, lobbyData.owner_id);
+        showToast(`🏆 Wette aufgelöst! ${winnerLabel} gewinnt.`);
+
+      } catch (err) {
+        showToast('Fehler beim Auflösen: ' + err.message, true);
+      }
+    }
+
+    // ─── Create Bet Modal ────────────────────────────────────────
+    function showBetModal() {
+      document.getElementById('bet-modal').style.display = 'flex';
+      document.getElementById('bet-alert').classList.remove('show');
+      ['bet-title','bet-desc','bet-stake'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('bet-deadline').value = '';
+      document.getElementById('stake-toggle').checked = false;
+      document.getElementById('stake-input-wrap').classList.remove('show');
+      setTimeout(() => document.getElementById('bet-title').focus(), 50);
+    }
+    function hideBetModal() { document.getElementById('bet-modal').style.display = 'none'; }
+    function toggleStake(on) { document.getElementById('stake-input-wrap').classList.toggle('show', on); }
+
+    async function handleCreateBet() {
+      const title    = document.getElementById('bet-title').value.trim();
+      const desc     = document.getElementById('bet-desc').value.trim();
+      const deadline = document.getElementById('bet-deadline').value;
+      const stakeOn  = document.getElementById('stake-toggle').checked;
+      const stakeVal = parseInt(document.getElementById('bet-stake').value) || 0;
+
+      if (!title) return showBetAlert('Bitte eine Frage/Behauptung eingeben.');
+      if (stakeOn && stakeVal < 1) return showBetAlert('Einsatz muss mindestens 1 Punkt sein.');
+      if (stakeOn && stakeVal > currentUser.points) return showBetAlert(`Du hast nur ${currentUser.points} Punkte.`);
+
+      const btn = document.getElementById('create-bet-btn');
+      btn.disabled = true; btn.innerHTML = '<span class="spinner"></span>';
+
+      try {
+        const { error } = await sb.from('bets').insert({
+          lobby_id: lobbyData.id, creator_id: currentUser.id,
+          title, description: desc || null, deadline: deadline || null,
+          stake: stakeOn ? stakeVal : 0, status: 'open'
+        });
+        if (error) throw error;
+        hideBetModal();
+        await loadBets(lobbyData.id);
+        showToast('Wette erstellt! 🎲');
+      } catch (err) {
+        showBetAlert('Fehler: ' + (err.message || 'Unbekannter Fehler'));
+        btn.disabled = false; btn.textContent = 'Wette erstellen 🎲';
+      }
+    }
+    function showBetAlert(msg) {
+      const el = document.getElementById('bet-alert');
+      el.textContent = msg; el.classList.add('show');
+      document.getElementById('create-bet-btn').disabled = false;
+      document.getElementById('create-bet-btn').textContent = 'Wette erstellen 🎲';
+    }
+
+    // ─── Toast ───────────────────────────────────────────────────
+    let toastTimer;
+    function showToast(msg, isError = false) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.borderColor = isError ? 'var(--red)' : 'var(--border)';
+      t.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+    }
+
+    // ─── Copy Code ───────────────────────────────────────────────
+    function copyCode() {
+      if (!lobbyData) return;
+      navigator.clipboard.writeText(lobbyData.code).then(() => {
+        const pill = document.querySelector('.lobby-code-pill');
+        const orig = pill.innerHTML;
+        pill.innerHTML = '<span style="font-size:0.8rem;font-family:Inter,sans-serif;color:var(--green)">✓ Kopiert!</span>';
+        setTimeout(() => pill.innerHTML = orig, 2000);
+      });
+    }
+
+    // ─── Logout ──────────────────────────────────────────────────
+    function setAvatar(el, user) {
+      if (user.avatar_url) {
+        el.innerHTML = `<img src="${user.avatar_url}" alt="${user.username}">`;
+      } else {
+        el.textContent = user.username.charAt(0).toUpperCase();
+      }
+    }
+
+    async function handleLogout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
+
+    // ─── Helper ──────────────────────────────────────────────────
+    function escHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+
+  <script>
+    // ─── Page Loader ─────────────────────────────────────────────
+    const loader = document.createElement("div");
+    loader.id = "page-loader";
+    document.body.prepend(loader);
+    let w = 0;
+    const iv = setInterval(() => { w = Math.min(w + Math.random() * 15, 90); loader.style.width = w + "%"; }, 120);
+    window.addEventListener("load", () => {
+      clearInterval(iv);
+      loader.classList.add("done");
+      setTimeout(() => loader.remove(), 400);
+    });
+
+    // ─── Scroll Reveal ───────────────────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".fade-in").forEach(el => {
+      el.classList.add("reveal");
+      el.classList.remove("fade-in");
+      observer.observe(el);
+    });
+
+    // ─── Navbar shadow on scroll ─────────────────────────────────
+    const navbar = document.querySelector(".navbar");
+    if (navbar) {
+      window.addEventListener("scroll", () => {
+        navbar.classList.toggle("scrolled", window.scrollY > 10);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>

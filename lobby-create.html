@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lobby erstellen – BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .page-content {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 40px 20px;
+    }
+
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      margin-bottom: 28px;
+      transition: color var(--transition);
+    }
+    .back-link:hover { color: var(--accent); }
+
+    .page-header { margin-bottom: 28px; }
+    .page-header h2 { margin-bottom: 4px; }
+
+    .success-box {
+      display: none;
+      text-align: center;
+      padding: 32px 24px;
+    }
+
+    .success-box__icon { font-size: 3rem; margin-bottom: 16px; }
+    .success-box h3 { font-size: 1.2rem; margin-bottom: 8px; }
+    .success-box p { margin-bottom: 24px; font-size: 0.9rem; }
+
+    .code-display {
+      background: var(--bg-input);
+      border: 2px dashed var(--accent);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin: 20px 0;
+      text-align: center;
+    }
+
+    .code-display__label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 8px;
+    }
+
+    .code-display__code {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--accent);
+      letter-spacing: 0.12em;
+      font-family: 'Courier New', monospace;
+    }
+
+    .copy-hint {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      margin-top: 8px;
+      cursor: pointer;
+    }
+    .copy-hint:hover { color: var(--accent); }
+
+    .btn-row {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar__logo">Bet<span>Circle</span></a>
+    <div class="navbar__actions">
+      <div class="points-badge" id="nav-points">
+        <span>🎯</span><span id="points-val">–</span>
+      </div>
+      <a href="profile.html" class="avatar" id="nav-avatar" style="text-decoration:none" title="Mein Profil">?</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Theme wechseln">☀️</button>
+    </div>
+  </nav>
+
+  <main class="page-main">
+    <div class="container fade-in" style="width:100%">
+
+      <a href="dashboard.html" class="back-link">← Zurück zum Dashboard</a>
+
+      <!-- Create Form -->
+      <div id="create-view">
+        <div class="page-header">
+          <h2>Neue Lobby erstellen</h2>
+          <p>Gib deiner Gruppe einen Namen – deine Freunde joinen dann per Code.</p>
+        </div>
+
+        <div class="card">
+          <div id="create-alert" class="alert alert--error"></div>
+
+          <div class="form-group">
+            <label for="lobby-name">Lobby-Name</label>
+            <input
+              type="text"
+              id="lobby-name"
+              placeholder="z.B. WM 2026 mit den Jungs"
+              maxlength="40"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="lobby-desc">Beschreibung <span style="color:var(--text-muted);font-weight:400">(optional)</span></label>
+            <input
+              type="text"
+              id="lobby-desc"
+              placeholder="Worum geht es in dieser Lobby?"
+              maxlength="100"
+            />
+          </div>
+
+          <button class="btn btn--primary" id="create-btn" onclick="handleCreate()">
+            Lobby erstellen 🏟️
+          </button>
+        </div>
+      </div>
+
+      <!-- Success View -->
+      <div id="success-view" class="card" style="display:none">
+        <div class="success-box" style="display:block">
+          <div class="success-box__icon">🎉</div>
+          <h3>Lobby erstellt!</h3>
+          <p>Teile diesen Code mit deinen Freunden damit sie joinen können.</p>
+
+          <div class="code-display">
+            <div class="code-display__label">Dein Lobby-Code</div>
+            <div class="code-display__code" id="generated-code">––––</div>
+            <div class="copy-hint" onclick="copyCode()">📋 Code kopieren</div>
+          </div>
+
+          <div class="btn-row">
+            <a href="" id="go-to-lobby-btn" class="btn btn--primary">Zur Lobby →</a>
+            <a href="dashboard.html" class="btn btn--ghost">Zurück zum Dashboard</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ─── Theme ──────────────────────────────────────────────────
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeBtn(savedTheme);
+    function toggleTheme() {
+      const cur  = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateThemeBtn(next);
+    }
+    function updateThemeBtn(t) {
+      document.querySelectorAll('.theme-toggle').forEach(b => b.textContent = t === 'dark' ? '☀️' : '🌙');
+    }
+
+    // ─── Auth Check ──────────────────────────────────────────────
+    let currentUser = null;
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return window.location.href = 'index.html';
+
+      const { data: profile } = await sb.from('users').select('*').eq('id', session.user.id).single();
+      if (!profile) return window.location.href = 'index.html';
+      currentUser = profile;
+      setAvatar(document.getElementById('nav-avatar'), profile);
+      document.getElementById('points-val').textContent  = profile.points;
+    })();
+
+    // ─── Code Generator ──────────────────────────────────────────
+    // Generiert lesbaren Code wie "XK-4829"
+    function setAvatar(el, user) {
+      if (user.avatar_url) {
+        el.innerHTML = `<img src="${user.avatar_url}" alt="${user.username}">`;
+      } else {
+        el.textContent = user.username.charAt(0).toUpperCase();
+      }
+    }
+
+    function generateCode() {
+      const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // ohne I und O (Verwechslungsgefahr)
+      const digits  = '0123456789';
+      const L1 = letters[Math.floor(Math.random() * letters.length)];
+      const L2 = letters[Math.floor(Math.random() * letters.length)];
+      const D1 = digits[Math.floor(Math.random() * digits.length)];
+      const D2 = digits[Math.floor(Math.random() * digits.length)];
+      const D3 = digits[Math.floor(Math.random() * digits.length)];
+      const D4 = digits[Math.floor(Math.random() * digits.length)];
+      return `${L1}${L2}-${D1}${D2}${D3}${D4}`;
+    }
+
+    // ─── Create Lobby ─────────────────────────────────────────────
+    async function handleCreate() {
+      const name = document.getElementById('lobby-name').value.trim();
+      if (!name) {
+        const el = document.getElementById('create-alert');
+        el.textContent = 'Bitte einen Lobby-Namen eingeben.';
+        el.classList.add('show');
+        return;
+      }
+
+      const btn = document.getElementById('create-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      try {
+        // Unique Code generieren (retry falls bereits vergeben)
+        let code, exists = true;
+        while (exists) {
+          code = generateCode();
+          const { data } = await sb.from('lobbies').select('id').eq('code', code).maybeSingle();
+          exists = !!data;
+        }
+
+        // Lobby anlegen
+        const { data: lobby, error: lobbyErr } = await sb.from('lobbies').insert({
+          name,
+          code,
+          owner_id: currentUser.id
+        }).select().single();
+        if (lobbyErr) throw lobbyErr;
+
+        // Owner als erstes Mitglied eintragen
+        const { error: memberErr } = await sb.from('lobby_members').insert({
+          lobby_id: lobby.id,
+          user_id:  currentUser.id
+        });
+        if (memberErr) throw memberErr;
+
+        // Erfolg anzeigen
+        document.getElementById('create-view').style.display = 'none';
+        document.getElementById('success-view').style.display = 'block';
+        document.getElementById('generated-code').textContent = code;
+        document.getElementById('go-to-lobby-btn').href = `lobby.html?id=${lobby.id}`;
+
+      } catch (err) {
+        const el = document.getElementById('create-alert');
+        el.textContent = 'Fehler: ' + (err.message || 'Lobby konnte nicht erstellt werden.');
+        el.classList.add('show');
+        btn.disabled = false;
+        btn.textContent = 'Lobby erstellen 🏟️';
+      }
+    }
+
+    // ─── Copy Code ───────────────────────────────────────────────
+    function copyCode() {
+      const code = document.getElementById('generated-code').textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        document.querySelector('.copy-hint').textContent = '✓ Kopiert!';
+        setTimeout(() => document.querySelector('.copy-hint').textContent = '📋 Code kopieren', 2000);
+      });
+    }
+
+    document.getElementById('lobby-name').addEventListener('keydown', e => {
+      if (e.key === 'Enter') handleCreate();
+    });
+  </script>
+
+  <script>
+    // ─── Page Loader ─────────────────────────────────────────────
+    const loader = document.createElement("div");
+    loader.id = "page-loader";
+    document.body.prepend(loader);
+    let w = 0;
+    const iv = setInterval(() => { w = Math.min(w + Math.random() * 15, 90); loader.style.width = w + "%"; }, 120);
+    window.addEventListener("load", () => {
+      clearInterval(iv);
+      loader.classList.add("done");
+      setTimeout(() => loader.remove(), 400);
+    });
+
+    // ─── Scroll Reveal ───────────────────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".fade-in").forEach(el => {
+      el.classList.add("reveal");
+      el.classList.remove("fade-in");
+      observer.observe(el);
+    });
+
+    // ─── Navbar shadow on scroll ─────────────────────────────────
+    const navbar = document.querySelector(".navbar");
+    if (navbar) {
+      window.addEventListener("scroll", () => {
+        navbar.classList.toggle("scrolled", window.scrollY > 10);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>

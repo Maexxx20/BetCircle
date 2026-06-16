@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rangliste – BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .page-main { padding: 32px 0 60px; }
+
+    .page-header { margin-bottom: 32px; }
+    .page-header h2 { margin-bottom: 4px; }
+
+    /* Podium */
+    .podium {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 36px;
+      padding: 0 16px;
+    }
+
+    .podium-slot {
+      flex: 1;
+      max-width: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .podium-slot__avatar {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 1.1rem;
+      position: relative;
+      flex-shrink: 0;
+    }
+
+    .podium-slot--1 .podium-slot__avatar {
+      width: 64px; height: 64px;
+      background: rgba(234,167,24,0.2);
+      border: 3px solid #EAA718;
+      color: #EAA718;
+      font-size: 1.3rem;
+    }
+    .podium-slot--2 .podium-slot__avatar {
+      width: 52px; height: 52px;
+      background: rgba(136,135,128,0.2);
+      border: 2px solid #888780;
+      color: #888780;
+    }
+    .podium-slot--3 .podium-slot__avatar {
+      width: 48px; height: 48px;
+      background: rgba(185,97,30,0.2);
+      border: 2px solid #B9611E;
+      color: #B9611E;
+    }
+
+    .podium-slot__medal {
+      position: absolute;
+      bottom: -4px; right: -4px;
+      font-size: 1rem;
+      line-height: 1;
+    }
+
+    .podium-slot__name {
+      font-size: 0.85rem;
+      font-weight: 700;
+      color: var(--text);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .podium-slot__points {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .podium-block {
+      width: 100%;
+      border-radius: 8px 8px 0 0;
+    }
+    .podium-slot--1 .podium-block { height: 80px; background: rgba(234,167,24,0.15); border: 1px solid rgba(234,167,24,0.3); }
+    .podium-slot--2 .podium-block { height: 56px; background: rgba(136,135,128,0.12); border: 1px solid rgba(136,135,128,0.25); }
+    .podium-slot--3 .podium-block { height: 40px; background: rgba(185,97,30,0.12); border: 1px solid rgba(185,97,30,0.25); }
+
+    .podium-rank {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+    .podium-slot--1 .podium-rank { color: #EAA718; }
+
+    /* Full Leaderboard Table */
+    .lb-table {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .lb-table__header {
+      display: grid;
+      grid-template-columns: 48px 1fr 80px 80px 80px;
+      padding: 10px 20px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.72rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .lb-row {
+      display: grid;
+      grid-template-columns: 48px 1fr 80px 80px 80px;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      align-items: center;
+      transition: background var(--transition);
+    }
+    .lb-row:last-child { border-bottom: none; }
+    .lb-row:hover { background: var(--bg-input); }
+    .lb-row.lb-row--me { background: var(--accent-dim); }
+    .lb-row.lb-row--me:hover { background: rgba(37,99,235,0.18); }
+
+    .lb-rank {
+      font-size: 0.9rem;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-align: center;
+    }
+    .lb-rank--1 { color: #EAA718; }
+    .lb-rank--2 { color: #888780; }
+    .lb-rank--3 { color: #B9611E; }
+
+    .lb-user {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .lb-user__name {
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .lb-stat {
+      font-size: 0.88rem;
+      font-weight: 700;
+      text-align: right;
+    }
+    .lb-stat--points { color: var(--accent); }
+    .lb-stat--wins   { color: var(--green); }
+    .lb-stat--rate   { color: var(--text-muted); }
+
+    /* Win Rate Bar */
+    .win-bar {
+      height: 4px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 3px;
+      overflow: hidden;
+    }
+    .win-bar__fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* Stats summary */
+    .stats-summary {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 28px;
+    }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      text-align: center;
+    }
+    .stat-card__value {
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .stat-card__label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    @media (max-width: 580px) {
+      .lb-table__header { grid-template-columns: 36px 1fr 70px 60px; }
+      .lb-row           { grid-template-columns: 36px 1fr 70px 60px; }
+      .lb-col-rate      { display: none; }
+      .podium           { gap: 8px; }
+      .stats-summary    { grid-template-columns: repeat(3,1fr); gap: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar__logo">Bet<span>Circle</span></a>
+    <div class="navbar__actions">
+      <div class="points-badge"><span>🎯</span><span id="points-val">–</span></div>
+      <a href="profile.html" class="avatar" id="nav-avatar" style="text-decoration:none" title="Mein Profil">?</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Theme wechseln">☀️</button>
+      <button class="btn btn--ghost btn--sm" onclick="handleLogout()">Abmelden</button>
+    </div>
+  </nav>
+
+  <main class="page-main">
+    <div class="container--wide">
+
+      <a href="" id="back-link" style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);text-decoration:none;font-size:0.85rem;font-weight:500;margin-bottom:24px;transition:color 0.18s ease" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--text-muted)'">← Zur Lobby</a>
+
+      <div class="page-header fade-in">
+        <h2>🏆 Rangliste</h2>
+        <p id="lobby-subtitle">Lädt…</p>
+      </div>
+
+      <!-- Stats Summary -->
+      <div class="stats-summary fade-in">
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-members">–</div>
+          <div class="stat-card__label">Spieler</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-resolved">–</div>
+          <div class="stat-card__label">Aufgelöste Wetten</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-top-points">–</div>
+          <div class="stat-card__label">Höchste Punktzahl</div>
+        </div>
+      </div>
+
+      <!-- Podium (top 3) -->
+      <div id="podium-container" class="podium fade-in"></div>
+
+      <!-- Full table -->
+      <div class="lb-table fade-in">
+        <div class="lb-table__header">
+          <span style="text-align:center">#</span>
+          <span>Spieler</span>
+          <span style="text-align:right">Punkte</span>
+          <span style="text-align:right">Siege</span>
+          <span style="text-align:right" class="lb-col-rate">Quote</span>
+        </div>
+        <div id="lb-container">
+          <div style="padding:32px;text-align:center;color:var(--text-muted);font-size:0.88rem">Lädt…</div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ─── Theme ───────────────────────────────────────────────────
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeBtn(savedTheme);
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateThemeBtn(next);
+    }
+    function updateThemeBtn(t) {
+      document.querySelectorAll('.theme-toggle').forEach(b => b.textContent = t === 'dark' ? '☀️' : '🌙');
+    }
+
+    // ─── Init ────────────────────────────────────────────────────
+    let currentUser = null;
+    const lobbyId = new URLSearchParams(window.location.search).get('id');
+    if (!lobbyId) window.location.href = 'dashboard.html';
+
+    document.getElementById('back-link').href = `lobby.html?id=${lobbyId}`;
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return window.location.href = 'index.html';
+
+      const { data: profile } = await sb.from('users').select('*').eq('id', session.user.id).single();
+      if (!profile) return window.location.href = 'index.html';
+      currentUser = profile;
+      setAvatar(document.getElementById('nav-avatar'), profile);
+      document.getElementById('points-val').textContent  = profile.points;
+
+      // Load lobby
+      const { data: lobby } = await sb.from('lobbies').select('*').eq('id', lobbyId).single();
+      if (!lobby) return window.location.href = 'dashboard.html';
+      document.getElementById('lobby-subtitle').textContent = lobby.name;
+      document.title = `Rangliste – ${lobby.name}`;
+
+      await loadLeaderboard(lobbyId);
+    })();
+
+    // ─── Load Leaderboard ────────────────────────────────────────
+    async function loadLeaderboard(lId) {
+      // Mitglieder mit Punkten
+      const { data: members } = await sb
+        .from('lobby_members')
+        .select('user_id, users(id, username, points)')
+        .eq('lobby_id', lId);
+
+      if (!members || members.length === 0) return;
+
+      // Aufgelöste Wetten dieser Lobby
+      const { data: resolvedBets } = await sb
+        .from('bets')
+        .select('id, winner')
+        .eq('lobby_id', lId)
+        .eq('status', 'resolved');
+
+      // Alle Entries für aufgelöste Wetten
+      const resolvedIds = (resolvedBets || []).map(b => b.id);
+      const { data: entries } = resolvedIds.length > 0
+        ? await sb.from('bet_entries').select('*').in('bet_id', resolvedIds)
+        : { data: [] };
+
+      // Win-Stats berechnen pro User
+      const userStats = members.map(m => {
+        const u = m.users;
+        const myEntries = (entries || []).filter(e => e.user_id === u.id);
+        const wins = myEntries.filter(e => {
+          const bet = (resolvedBets || []).find(b => b.id === e.bet_id);
+          return bet && bet.winner === e.choice;
+        }).length;
+        const total   = myEntries.length;
+        const winRate = total > 0 ? Math.round((wins / total) * 100) : 0;
+
+        return { ...u, wins, total, winRate };
+      });
+
+      // Sortieren: erst nach Punkten, dann nach Siegen
+      userStats.sort((a, b) => b.points !== a.points ? b.points - a.points : b.wins - a.wins);
+
+      // Stats Summary
+      document.getElementById('stat-members').textContent  = userStats.length;
+      document.getElementById('stat-resolved').textContent = (resolvedBets || []).length;
+      document.getElementById('stat-top-points').textContent = userStats[0]?.points ?? 0;
+
+      renderPodium(userStats.slice(0, 3));
+      renderTable(userStats);
+    }
+
+    // ─── Render Podium ───────────────────────────────────────────
+    function renderPodium(top) {
+      if (top.length === 0) return;
+
+      // Reihenfolge: 2. | 1. | 3.
+      const order = [top[1], top[0], top[2]].filter(Boolean);
+      const ranks = top[1] ? [2, 1, 3] : [1];
+      const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+
+      document.getElementById('podium-container').innerHTML = order.map((u, i) => {
+        const rank  = ranks[i];
+        const isMe  = u.id === currentUser.id;
+        return `
+          <div class="podium-slot podium-slot--${rank}">
+            <div class="podium-slot__name">${escHtml(u.username)}${isMe ? ' (Du)' : ''}</div>
+            <div class="podium-slot__avatar">
+              ${u.username.charAt(0).toUpperCase()}
+              <span class="podium-slot__medal">${medals[rank]}</span>
+            </div>
+            <div class="podium-slot__points">🎯 ${u.points}</div>
+            <div class="podium-block"></div>
+            <div class="podium-rank">${rank}. Platz</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ─── Render Table ─────────────────────────────────────────────
+    function renderTable(users) {
+      document.getElementById('lb-container').innerHTML = users.map((u, i) => {
+        const rank  = i + 1;
+        const isMe  = u.id === currentUser.id;
+        const rankClass = rank <= 3 ? `lb-rank--${rank}` : '';
+
+        return `
+          <div class="lb-row ${isMe ? 'lb-row--me' : ''}">
+            <div class="lb-rank ${rankClass}">${rank <= 3 ? ['🥇','🥈','🥉'][rank-1] : rank}</div>
+            <div class="lb-user">
+              <div class="avatar" style="width:30px;height:30px;font-size:0.72rem;flex-shrink:0">
+                ${u.username.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <div class="lb-user__name">
+                  ${escHtml(u.username)}
+                  ${isMe ? '<span class="owner-badge" style="background:var(--green-dim);color:var(--green)">Du</span>' : ''}
+                </div>
+                <div class="win-bar" style="width:80px">
+                  <div class="win-bar__fill" style="width:${u.winRate}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="lb-stat lb-stat--points">🎯 ${u.points}</div>
+            <div class="lb-stat lb-stat--wins">${u.wins}W / ${u.total}T</div>
+            <div class="lb-stat lb-stat--rate lb-col-rate">${u.total > 0 ? u.winRate + '%' : '–'}</div>
+          </div>`;
+      }).join('');
+    }
+
+    // ─── Logout ──────────────────────────────────────────────────
+    function setAvatar(el, user) {
+      if (user.avatar_url) {
+        el.innerHTML = `<img src="${user.avatar_url}" alt="${user.username}">`;
+      } else {
+        el.textContent = user.username.charAt(0).toUpperCase();
+      }
+    }
+
+    async function handleLogout() { await sb.auth.signOut(); window.location.href = 'index.html'; }
+
+    // ─── Helper ──────────────────────────────────────────────────
+    function escHtml(str) {
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+  </script>
+
+  <script>
+    // ─── Page Loader ─────────────────────────────────────────────
+    const loader = document.createElement("div");
+    loader.id = "page-loader";
+    document.body.prepend(loader);
+    let w = 0;
+    const iv = setInterval(() => { w = Math.min(w + Math.random() * 15, 90); loader.style.width = w + "%"; }, 120);
+    window.addEventListener("load", () => {
+      clearInterval(iv);
+      loader.classList.add("done");
+      setTimeout(() => loader.remove(), 400);
+    });
+
+    // ─── Scroll Reveal ───────────────────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".fade-in").forEach(el => {
+      el.classList.add("reveal");
+      el.classList.remove("fade-in");
+      observer.observe(el);
+    });
+
+    // ─── Navbar shadow on scroll ─────────────────────────────────
+    const navbar = document.querySelector(".navbar");
+    if (navbar) {
+      window.addEventListener("scroll", () => {
+        navbar.classList.toggle("scrolled", window.scrollY > 10);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>

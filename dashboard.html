@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard – BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .dashboard {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .dashboard__content {
+      flex: 1;
+      padding: 32px 0 60px;
+    }
+
+    /* Welcome Header */
+    .welcome-section {
+      margin-bottom: 36px;
+    }
+
+    .welcome-section h1 { margin-bottom: 4px; }
+
+    /* Quick Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      text-align: center;
+    }
+
+    .stat-card__value {
+      font-size: 1.8rem;
+      font-weight: 800;
+      color: var(--text);
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+
+    .stat-card__label {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Action Cards */
+    .actions-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+    }
+
+    .action-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 36px;
+    }
+
+    .action-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px;
+      cursor: pointer;
+      text-decoration: none;
+      transition: all var(--transition);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .action-card:hover {
+      border-color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(37,99,235,0.12);
+    }
+
+    .action-card__icon {
+      font-size: 1.6rem;
+      margin-bottom: 2px;
+    }
+
+    .action-card__title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .action-card__desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state__icon {
+      font-size: 2.5rem;
+      margin-bottom: 12px;
+      opacity: 0.4;
+    }
+
+    .empty-state p {
+      font-size: 0.9rem;
+      margin-bottom: 16px;
+    }
+
+    /* Lobby List Placeholder */
+    .section-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+
+    .section-card__header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .section-card__header h3 { font-size: 0.95rem; }
+
+    /* Lobby Row */
+    .lobby-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      border-bottom: 1px solid var(--border);
+      text-decoration: none;
+      transition: background var(--transition);
+      cursor: pointer;
+    }
+    .lobby-row:last-child { border-bottom: none; }
+    .lobby-row:hover { background: var(--bg-input); }
+    .lobby-row__name {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 2px;
+    }
+    .lobby-row__code {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.05em;
+    }
+
+    /* Join Modal */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      width: 100%;
+      max-width: 400px;
+      box-shadow: var(--shadow);
+    }
+    .modal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .modal__title { font-size: 1.1rem; font-weight: 700; }
+    .modal__close {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      font-size: 1.3rem;
+      cursor: pointer;
+      padding: 4px;
+      line-height: 1;
+      transition: color var(--transition);
+    }
+    .modal__close:hover { color: var(--text); }
+
+    .code-input {
+      font-size: 1.4rem !important;
+      font-family: 'Courier New', monospace !important;
+      letter-spacing: 0.12em !important;
+      text-align: center !important;
+      text-transform: uppercase;
+    }
+
+    @media (max-width: 500px) {
+      .stats-grid   { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      .action-grid  { grid-template-columns: 1fr; }
+      .stat-card    { padding: 14px 10px; }
+      .stat-card__value { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar">
+    <a href="index.html" class="navbar__logo">Bet<span>Circle</span></a>
+    <div class="navbar__actions">
+      <div class="points-badge" id="nav-points">
+        <span>🎯</span>
+        <span id="points-val">–</span>
+      </div>
+      <a href="profile.html" class="avatar" id="nav-avatar" style="text-decoration:none" title="Mein Profil">?</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Theme wechseln">☀️</button>
+      <button class="btn btn--ghost btn--sm" onclick="handleLogout()">Abmelden</button>
+    </div>
+  </nav>
+
+  <!-- Content -->
+  <main class="dashboard__content">
+    <div class="container--wide">
+
+      <!-- Welcome -->
+      <div class="welcome-section fade-in">
+        <h1>Hey, <span id="welcome-name" style="color: var(--accent)">...</span> 👋</h1>
+        <p>Bereit für die nächste Wette?</p>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-grid fade-in">
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-points">–</div>
+          <div class="stat-card__label">Punkte</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-lobbies">0</div>
+          <div class="stat-card__label">Lobbys</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-bets">0</div>
+          <div class="stat-card__label">Wetten</div>
+        </div>
+      </div>
+
+      <!-- Actions -->
+      <p class="actions-title">Was möchtest du tun?</p>
+      <div class="action-grid fade-in">
+        <a href="lobby-create.html" class="action-card">
+          <div class="action-card__icon">🏟️</div>
+          <div class="action-card__title">Lobby erstellen</div>
+          <div class="action-card__desc">Neue Gruppe starten und Freunde einladen</div>
+        </a>
+        <div class="action-card" onclick="showJoinModal()">
+          <div class="action-card__icon">🔗</div>
+          <div class="action-card__title">Lobby joinen</div>
+          <div class="action-card__desc">Mit einem Code einer Gruppe beitreten</div>
+        </div>
+      </div>
+
+      <!-- My Lobbies -->
+      <p class="actions-title">Meine Lobbys</p>
+      <div class="section-card fade-in">
+        <div class="section-card__header">
+          <h3>Aktive Lobbys</h3>
+          <span class="tag tag--muted" id="lobby-count">0</span>
+        </div>
+        <div id="lobbies-container">
+          <div class="empty-state">
+            <div class="empty-state__icon">🎲</div>
+            <p>Du bist noch in keiner Lobby.<br>Erstell eine oder join mit einem Code!</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Join Modal -->
+  <div class="modal-overlay" id="join-modal" onclick="if(event.target===this)hideJoinModal()">
+    <div class="modal fade-in">
+      <div class="modal__header">
+        <span class="modal__title">Lobby joinen 🔗</span>
+        <button class="modal__close" onclick="hideJoinModal()">✕</button>
+      </div>
+      <p style="margin-bottom:20px;font-size:0.88rem">Gib den Code ein, den du von deinem Freund bekommen hast.</p>
+
+      <div id="join-alert" class="alert alert--error"></div>
+
+      <div class="form-group">
+        <label for="join-code-input">Lobby-Code</label>
+        <input
+          type="text"
+          id="join-code-input"
+          class="code-input"
+          placeholder="XX-0000"
+          maxlength="7"
+          onkeydown="if(event.key==='Enter')handleJoin()"
+        />
+      </div>
+
+      <button class="btn btn--primary" id="join-btn" onclick="handleJoin()">
+        Beitreten
+      </button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    // ─── Theme ──────────────────────────────────────────────────
+    const savedTheme = localStorage.getItem('theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', savedTheme);
+    updateThemeBtn(savedTheme);
+
+    function toggleTheme() {
+      const cur = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      updateThemeBtn(next);
+    }
+
+    function updateThemeBtn(theme) {
+      document.querySelectorAll('.theme-toggle').forEach(b => {
+        b.textContent = theme === 'dark' ? '☀️' : '🌙';
+      });
+    }
+
+    // ─── Auth Check & Load User ──────────────────────────────────
+    let currentUser = null;
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return window.location.href = 'index.html';
+
+      // Load profile
+      const { data: profile, error } = await sb
+        .from('users')
+        .select('*')
+        .eq('id', session.user.id)
+        .single();
+
+      if (error || !profile) return window.location.href = 'index.html';
+
+      currentUser = profile;
+      renderUserInfo(profile);
+      loadLobbies(session.user.id);
+    })();
+
+    function setAvatar(el, user) {
+      if (user.avatar_url) {
+        el.innerHTML = `<img src="${user.avatar_url}" alt="${user.username}">`;
+      } else {
+        el.textContent = user.username.charAt(0).toUpperCase();
+      }
+    }
+
+    function renderUserInfo(user) {
+      document.getElementById('welcome-name').textContent = user.username;
+      setAvatar(document.getElementById('nav-avatar'), user);
+      document.getElementById('points-val').textContent   = user.points;
+      document.getElementById('stat-points').textContent  = user.points;
+    }
+
+    // ─── Load Lobbies ────────────────────────────────────────────
+    async function loadLobbies(userId) {
+      const { data: memberships, error } = await sb
+        .from('lobby_members')
+        .select('lobby_id, lobbies(id, name, code, owner_id)')
+        .eq('user_id', userId)
+        .order('joined_at', { ascending: false });
+
+      if (error || !memberships) return;
+
+      const lobbies = memberships.map(m => m.lobbies).filter(Boolean);
+
+      document.getElementById('stat-lobbies').textContent = lobbies.length;
+      document.getElementById('lobby-count').textContent  = lobbies.length;
+      // stat-bets kommt in Phase 3
+      document.getElementById('stat-bets').textContent    = '0';
+
+      const container = document.getElementById('lobbies-container');
+      if (lobbies.length === 0) {
+        container.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state__icon">🎲</div>
+            <p>Du bist noch in keiner Lobby.<br>Erstell eine oder join mit einem Code!</p>
+          </div>`;
+        return;
+      }
+
+      container.innerHTML = lobbies.map(l => `
+        <a href="lobby.html?id=${l.id}" class="lobby-row">
+          <div class="lobby-row__info">
+            <div class="lobby-row__name">${l.name}</div>
+            <div class="lobby-row__code">${l.code}</div>
+          </div>
+          <div style="display:flex;align-items:center;gap:8px">
+            ${l.owner_id === currentUser.id ? '<span class="tag tag--accent" style="font-size:0.7rem">Host</span>' : ''}
+            <span style="color:var(--text-muted);font-size:0.9rem">→</span>
+          </div>
+        </a>
+      `).join('');
+    }
+
+    // ─── Logout ──────────────────────────────────────────────────
+    async function handleLogout() {
+      await sb.auth.signOut();
+      window.location.href = 'index.html';
+    }
+
+    // ─── Join Modal ───────────────────────────────────────────────
+    function showJoinModal() {
+      document.getElementById('join-modal').style.display = 'flex';
+      document.getElementById('join-code-input').value = '';
+      document.getElementById('join-alert').classList.remove('show');
+      setTimeout(() => document.getElementById('join-code-input').focus(), 50);
+    }
+
+    function hideJoinModal() {
+      document.getElementById('join-modal').style.display = 'none';
+    }
+
+    async function handleJoin() {
+      const raw  = document.getElementById('join-code-input').value.trim().toUpperCase();
+      const code = raw.replace(/[^A-Z0-9-]/g, '');
+
+      if (!code) return showJoinAlert('Bitte einen Code eingeben.');
+
+      const btn = document.getElementById('join-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      try {
+        // Lobby mit diesem Code suchen
+        const { data: lobby, error: findErr } = await sb
+          .from('lobbies').select('id, name').eq('code', code).maybeSingle();
+
+        if (findErr) throw findErr;
+        if (!lobby)  return showJoinAlert('Kein Lobby mit diesem Code gefunden.');
+
+        // Schon Mitglied?
+        const { data: existing } = await sb
+          .from('lobby_members')
+          .select('id')
+          .eq('lobby_id', lobby.id)
+          .eq('user_id', currentUser.id)
+          .maybeSingle();
+
+        if (existing) {
+          hideJoinModal();
+          return window.location.href = `lobby.html?id=${lobby.id}`;
+        }
+
+        // Beitreten
+        const { error: joinErr } = await sb.from('lobby_members').insert({
+          lobby_id: lobby.id,
+          user_id:  currentUser.id
+        });
+        if (joinErr) throw joinErr;
+
+        hideJoinModal();
+        window.location.href = `lobby.html?id=${lobby.id}`;
+
+      } catch (err) {
+        showJoinAlert('Fehler: ' + (err.message || 'Beitreten fehlgeschlagen.'));
+        btn.disabled = false;
+        btn.textContent = 'Beitreten';
+      }
+    }
+
+    function showJoinAlert(msg) {
+      const el = document.getElementById('join-alert');
+      el.textContent = msg;
+      el.classList.add('show');
+      document.getElementById('join-btn').disabled = false;
+      document.getElementById('join-btn').textContent = 'Beitreten';
+    }
+  </script>
+
+  <script>
+    // ─── Page Loader ─────────────────────────────────────────────
+    const loader = document.createElement("div");
+    loader.id = "page-loader";
+    document.body.prepend(loader);
+    let w = 0;
+    const iv = setInterval(() => { w = Math.min(w + Math.random() * 15, 90); loader.style.width = w + "%"; }, 120);
+    window.addEventListener("load", () => {
+      clearInterval(iv);
+      loader.classList.add("done");
+      setTimeout(() => loader.remove(), 400);
+    });
+
+    // ─── Scroll Reveal ───────────────────────────────────────────
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add("visible"); observer.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    document.querySelectorAll(".fade-in").forEach(el => {
+      el.classList.add("reveal");
+      el.classList.remove("fade-in");
+      observer.observe(el);
+    });
+
+    // ─── Navbar shadow on scroll ─────────────────────────────────
+    const navbar = document.querySelector(".navbar");
+    if (navbar) {
+      window.addEventListener("scroll", () => {
+        navbar.classList.toggle("scrolled", window.scrollY > 10);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>

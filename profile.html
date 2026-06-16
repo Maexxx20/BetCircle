@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mein Profil – BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .profile-page { min-height: 100vh; padding: 32px 0 60px; }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 0.875rem; color: var(--text-muted);
+      text-decoration: none; margin-bottom: 28px;
+      transition: color var(--transition);
+    }
+    .back-link:hover { color: var(--text); }
+
+    /* Profile Hero */
+    .profile-hero {
+      display: flex; align-items: center; gap: 20px;
+      margin-bottom: 16px;
+    }
+
+    /* Clickable avatar wrapper */
+    .avatar-upload-wrap {
+      position: relative;
+      flex-shrink: 0;
+      cursor: pointer;
+      border-radius: 50%;
+    }
+
+    .avatar-lg {
+      width: 72px; height: 72px;
+      border-radius: 50%;
+      background: var(--accent-dim);
+      border: 2px solid var(--accent-border);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 1.7rem;
+      color: var(--accent);
+      overflow: hidden;
+      transition: border-color var(--transition);
+    }
+    .avatar-upload-wrap:hover .avatar-lg {
+      border-color: var(--accent);
+    }
+
+    .avatar-upload-overlay {
+      position: absolute; inset: 0;
+      border-radius: 50%;
+      background: rgba(0,0,0,0.52);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; font-size: 1.1rem;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+    .avatar-upload-wrap:hover .avatar-upload-overlay { opacity: 1; }
+    .avatar-upload-overlay.loading { opacity: 1; }
+
+    .profile-hero__info { flex: 1; }
+    .profile-hero__info h1 { font-size: 1.2rem; margin-bottom: 3px; }
+    .profile-hero__info .email { font-size: 0.85rem; color: var(--text-muted); margin: 0 0 5px; }
+    .profile-hero__info .hint  { font-size: 0.75rem; color: var(--text-subtle); margin: 0; }
+
+    /* Stats row */
+    .stats-row {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 16px;
+    }
+
+    /* Section label */
+    .section-label {
+      font-size: 0.7rem; font-weight: 600;
+      color: var(--text-muted); text-transform: uppercase;
+      letter-spacing: 0.07em; margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .edit-card { margin-bottom: 14px; }
+    .edit-card h2 { font-size: 0.975rem; margin-bottom: 4px; }
+    .edit-card > p { font-size: 0.82rem; margin-bottom: 18px; }
+
+    @media (max-width: 480px) {
+      .profile-hero { gap: 14px; }
+      .avatar-lg { width: 58px; height: 58px; font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="dashboard.html" class="navbar__logo">Bet<span>Circle</span></a>
+    <div class="navbar__actions">
+      <div class="points-badge" id="nav-points">
+        <span>🎯</span>
+        <span id="points-val">–</span>
+      </div>
+      <a href="profile.html" class="avatar" id="nav-avatar" style="text-decoration:none" title="Mein Profil">?</a>
+      <button class="theme-toggle" onclick="toggleTheme()" title="Theme wechseln">☀️</button>
+      <button class="btn btn--ghost btn--sm" onclick="handleLogout()">Abmelden</button>
+    </div>
+  </nav>
+
+  <!-- Hidden file input -->
+  <input
+    type="file" id="avatar-input"
+    accept="image/jpeg,image/png,image/webp,image/gif"
+    style="display:none"
+    onchange="handleAvatarUpload(this)"
+  />
+
+  <main class="profile-page">
+    <div class="container">
+
+      <a href="dashboard.html" class="back-link">← Zurück zum Dashboard</a>
+
+      <!-- Profile Header -->
+      <div class="card profile-hero fade-in">
+        <div class="avatar-upload-wrap"
+             onclick="document.getElementById('avatar-input').click()"
+             title="Profilbild ändern">
+          <div class="avatar-lg" id="profile-avatar">?</div>
+          <div class="avatar-upload-overlay" id="avatar-overlay">📷</div>
+        </div>
+        <div class="profile-hero__info">
+          <h1 id="profile-username">...</h1>
+          <p class="email" id="profile-email">...</p>
+          <p class="hint">Klick auf das Bild zum Ändern</p>
+        </div>
+      </div>
+
+      <!-- Avatar alert -->
+      <div id="avatar-alert" class="alert" style="margin-bottom:14px"></div>
+
+      <!-- Stats -->
+      <div class="stats-row fade-in">
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-points">–</div>
+          <div class="stat-card__label">Punkte</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card__value" id="stat-lobbies">–</div>
+          <div class="stat-card__label">Lobbys</div>
+        </div>
+      </div>
+
+      <!-- Benutzername ändern -->
+      <div class="card edit-card fade-in">
+        <div class="section-label">Benutzername</div>
+        <h2>Benutzername ändern</h2>
+        <p>Dein Name wird anderen Spielern in der Lobby angezeigt.</p>
+        <div id="username-alert" class="alert" style="margin-bottom:14px"></div>
+        <div class="form-group">
+          <label for="new-username">Neuer Benutzername</label>
+          <input
+            type="text" id="new-username"
+            placeholder="z.B. MaxMustermann" maxlength="30"
+            onkeydown="if(event.key==='Enter')handleUsernameChange()"
+          />
+        </div>
+        <button class="btn btn--primary" id="username-btn" onclick="handleUsernameChange()">
+          Speichern
+        </button>
+      </div>
+
+      <!-- Passwort ändern -->
+      <div class="card edit-card fade-in">
+        <div class="section-label">Sicherheit</div>
+        <h2>Passwort ändern</h2>
+        <p>Wähle ein sicheres Passwort mit mindestens 6 Zeichen.</p>
+        <div id="password-alert" class="alert" style="margin-bottom:14px"></div>
+        <div class="form-group">
+          <label for="new-password">Neues Passwort</label>
+          <input type="password" id="new-password" placeholder="••••••••" />
+        </div>
+        <div class="form-group">
+          <label for="confirm-password">Passwort bestätigen</label>
+          <input
+            type="password" id="confirm-password" placeholder="••••••••"
+            onkeydown="if(event.key==='Enter')handlePasswordChange()"
+          />
+        </div>
+        <button class="btn btn--primary" id="password-btn" onclick="handlePasswordChange()">
+          Passwort ändern
+        </button>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    let currentUser = null;
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (!session) return window.location.href = 'index.html';
+
+      const { data: profile, error } = await sb
+        .from('users').select('*').eq('id', session.user.id).single();
+      if (error || !profile) return window.location.href = 'index.html';
+
+      currentUser = { ...profile, email: session.user.email };
+      renderProfile();
+      loadStats();
+    })();
+
+    function renderProfile() {
+      setAvatar(document.getElementById('nav-avatar'),     currentUser);
+      setAvatar(document.getElementById('profile-avatar'), currentUser);
+      document.getElementById('profile-username').textContent = currentUser.username;
+      document.getElementById('profile-email').textContent   = currentUser.email;
+      document.getElementById('points-val').textContent      = currentUser.points;
+      document.getElementById('stat-points').textContent     = currentUser.points;
+      document.getElementById('new-username').value          = currentUser.username;
+    }
+
+    async function loadStats() {
+      const { data: memberships } = await sb
+        .from('lobby_members').select('lobby_id').eq('user_id', currentUser.id);
+      document.getElementById('stat-lobbies').textContent = memberships?.length ?? 0;
+    }
+
+    // ─── Avatar Upload ────────────────────────────────────────────
+    async function handleAvatarUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+
+      clearAlert('avatar-alert');
+
+      if (!file.type.startsWith('image/'))
+        return showAlert('avatar-alert', 'error', 'Nur Bilddateien (JPG, PNG, WebP) erlaubt.');
+      if (file.size > 2 * 1024 * 1024)
+        return showAlert('avatar-alert', 'error', 'Bild darf maximal 2 MB groß sein.');
+
+      const overlay = document.getElementById('avatar-overlay');
+      overlay.classList.add('loading');
+      overlay.textContent = '';
+      overlay.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,0.3);border-top-color:#fff"></span>';
+
+      try {
+        const ext  = file.name.split('.').pop().toLowerCase() || 'jpg';
+        const path = `${currentUser.id}/avatar.${ext}`;
+
+        const { error: uploadErr } = await sb.storage
+          .from('avatars')
+          .upload(path, file, { upsert: true, contentType: file.type });
+        if (uploadErr) throw uploadErr;
+
+        const { data: { publicUrl } } = sb.storage.from('avatars').getPublicUrl(path);
+        const avatarUrl = publicUrl + '?t=' + Date.now();
+
+        const { error: updateErr } = await sb.from('users')
+          .update({ avatar_url: avatarUrl }).eq('id', currentUser.id);
+        if (updateErr) throw updateErr;
+
+        currentUser.avatar_url = avatarUrl;
+        setAvatar(document.getElementById('profile-avatar'), currentUser);
+        setAvatar(document.getElementById('nav-avatar'),     currentUser);
+        showAlert('avatar-alert', 'success', 'Profilbild erfolgreich gespeichert!');
+      } catch (err) {
+        showAlert('avatar-alert', 'error', 'Upload fehlgeschlagen: ' + (err.message || 'Unbekannter Fehler'));
+      } finally {
+        overlay.classList.remove('loading');
+        overlay.textContent = '📷';
+        input.value = '';
+      }
+    }
+
+    // ─── Username ─────────────────────────────────────────────────
+    async function handleUsernameChange() {
+      const newUsername = document.getElementById('new-username').value.trim();
+      clearAlert('username-alert');
+
+      if (!newUsername)
+        return showAlert('username-alert', 'error', 'Bitte einen Benutzernamen eingeben.');
+      if (newUsername.length < 2)
+        return showAlert('username-alert', 'error', 'Mindestens 2 Zeichen erforderlich.');
+      if (newUsername === currentUser.username)
+        return showAlert('username-alert', 'error', 'Das ist bereits dein aktueller Benutzername.');
+
+      const btn = document.getElementById('username-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      const { error } = await sb.from('users')
+        .update({ username: newUsername }).eq('id', currentUser.id);
+
+      if (error) {
+        const msg = error.message?.includes('unique')
+          ? 'Dieser Benutzername ist bereits vergeben.'
+          : 'Fehler beim Speichern: ' + error.message;
+        showAlert('username-alert', 'error', msg);
+      } else {
+        currentUser.username = newUsername;
+        document.getElementById('profile-username').textContent = newUsername;
+        if (!currentUser.avatar_url) {
+          setAvatar(document.getElementById('nav-avatar'),     currentUser);
+          setAvatar(document.getElementById('profile-avatar'), currentUser);
+        }
+        showAlert('username-alert', 'success', 'Benutzername erfolgreich gespeichert!');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Speichern';
+    }
+
+    // ─── Password ─────────────────────────────────────────────────
+    async function handlePasswordChange() {
+      const newPw  = document.getElementById('new-password').value;
+      const confPw = document.getElementById('confirm-password').value;
+      clearAlert('password-alert');
+
+      if (!newPw)
+        return showAlert('password-alert', 'error', 'Bitte ein Passwort eingeben.');
+      if (newPw.length < 6)
+        return showAlert('password-alert', 'error', 'Passwort muss mindestens 6 Zeichen haben.');
+      if (newPw !== confPw)
+        return showAlert('password-alert', 'error', 'Passwörter stimmen nicht überein.');
+
+      const btn = document.getElementById('password-btn');
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span>';
+
+      const { error } = await sb.auth.updateUser({ password: newPw });
+
+      if (error) {
+        showAlert('password-alert', 'error', 'Fehler: ' + (error.message || 'Passwort konnte nicht geändert werden.'));
+      } else {
+        document.getElementById('new-password').value    = '';
+        document.getElementById('confirm-password').value = '';
+        showAlert('password-alert', 'success', 'Passwort erfolgreich geändert!');
+      }
+
+      btn.disabled = false;
+      btn.textContent = 'Passwort ändern';
+    }
+
+    // ─── Helpers ──────────────────────────────────────────────────
+    function setAvatar(el, user) {
+      if (user.avatar_url) {
+        el.innerHTML = `<img src="${user.avatar_url}" alt="${user.username}">`;
+      } else {
+        el.textContent = user.username.charAt(0).toUpperCase();
+      }
+    }
+
+    function showAlert(id, type, msg) {
+      const el = document.getElementById(id);
+      el.className = `alert alert--${type} show`;
+      el.textContent = msg;
+    }
+
+    function clearAlert(id) {
+      const el = document.getElementById(id);
+      el.className = 'alert';
+      el.textContent = '';
+    }
+
+    async function handleLogout() {
+      await sb.auth.signOut();
+      window.location.href = 'index.html';
+    }
+
+    function toggleTheme() {
+      const cur  = document.documentElement.getAttribute('data-theme');
+      const next = cur === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('theme', next);
+      document.querySelectorAll('.theme-toggle').forEach(b => {
+        b.textContent = next === 'dark' ? '☀️' : '🌙';
+      });
+    }
+  </script>
+
+  <script>
+    const loader = document.createElement('div');
+    loader.id = 'page-loader';
+    document.body.prepend(loader);
+    let w = 0;
+    const iv = setInterval(() => { w = Math.min(w + Math.random() * 15, 90); loader.style.width = w + '%'; }, 120);
+    window.addEventListener('load', () => {
+      clearInterval(iv);
+      loader.classList.add('done');
+      setTimeout(() => loader.remove(), 400);
+    });
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.fade-in').forEach(el => {
+      el.classList.add('reveal');
+      el.classList.remove('fade-in');
+      observer.observe(el);
+    });
+
+    const navbar = document.querySelector('.navbar');
+    if (navbar) {
+      window.addEventListener('scroll', () => {
+        navbar.classList.toggle('scrolled', window.scrollY > 10);
+      }, { passive: true });
+    }
+  </script>
+</body>
+</html>

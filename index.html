@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BetCircle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="theme.js"></script>
+  <style>
+    .auth-page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px 20px;
+    }
+
+    .auth-wrap { width: 100%; max-width: 360px; }
+
+    .auth-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .auth-logo__mark {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 40px; height: 40px;
+      background: var(--accent-dim);
+      border: 1px solid var(--accent-border);
+      border-radius: 10px;
+      font-size: 1.2rem;
+      margin-bottom: 14px;
+    }
+    .auth-logo h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.03em;
+      margin-bottom: 4px;
+    }
+    .auth-logo p { font-size: 0.8375rem; color: var(--text-muted); }
+
+    .auth-tabs {
+      display: grid; grid-template-columns: 1fr 1fr;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 3px; margin-bottom: 20px; gap: 3px;
+    }
+    .auth-tab {
+      padding: 7px; border: none; border-radius: var(--radius-xs);
+      background: transparent; color: var(--text-muted);
+      font-size: 0.8375rem; font-weight: 500; font-family: inherit;
+      cursor: pointer; transition: all var(--transition);
+    }
+    .auth-tab.active { background: var(--bg-card); color: var(--text); box-shadow: var(--shadow-sm); }
+
+    .auth-form { display: none; }
+    .auth-form.active { display: block; }
+
+    .auth-footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    .theme-toggle-fixed {
+      position: fixed; top: 16px; right: 16px;
+    }
+  </style>
+</head>
+<body>
+  <button class="theme-toggle theme-toggle-fixed" onclick="toggleTheme()">☀️</button>
+
+  <main class="auth-page">
+    <div class="auth-wrap">
+
+      <div class="auth-logo fade-in">
+        <div class="auth-logo__mark">🎯</div>
+        <h1>BetCircle</h1>
+        <p>Wette mit Freunden – fair und transparent</p>
+      </div>
+
+      <div class="card fade-in" style="animation-delay:0.06s">
+        <div class="auth-tabs">
+          <button class="auth-tab active" onclick="showTab('login')">Anmelden</button>
+          <button class="auth-tab" onclick="showTab('register')">Registrieren</button>
+        </div>
+
+        <!-- Login -->
+        <div id="login-form" class="auth-form active">
+          <div id="login-alert" class="alert alert--error"></div>
+          <div class="form-group">
+            <label for="login-email">E-Mail</label>
+            <input type="email" id="login-email" placeholder="deine@email.ch" autocomplete="email" />
+          </div>
+          <div class="form-group" style="margin-bottom:18px">
+            <label for="login-password">Passwort</label>
+            <input type="password" id="login-password" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <button class="btn btn--primary" id="login-btn" onclick="handleLogin()">Anmelden</button>
+        </div>
+
+        <!-- Register -->
+        <div id="register-form" class="auth-form">
+          <div id="register-alert" class="alert"></div>
+          <div class="form-group">
+            <label for="reg-username">Benutzername</label>
+            <input type="text" id="reg-username" placeholder="dein_name" maxlength="20" />
+          </div>
+          <div class="form-group">
+            <label for="reg-email">E-Mail</label>
+            <input type="email" id="reg-email" placeholder="deine@email.ch" autocomplete="email" />
+          </div>
+          <div class="form-group" style="margin-bottom:18px">
+            <label for="reg-password">Passwort</label>
+            <input type="password" id="reg-password" placeholder="Mindestens 6 Zeichen" autocomplete="new-password" />
+          </div>
+          <button class="btn btn--primary" id="register-btn" onclick="handleRegister()">Account erstellen</button>
+        </div>
+      </div>
+
+      <p class="auth-footer fade-in" style="animation-delay:0.1s">
+        Jeder neue Account startet mit 100 Punkten 🎯
+      </p>
+    </div>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script>
+    const SUPABASE_URL = 'https://lhseggqngncdyaznfzxe.supabase.co';
+    const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imxoc2VnZ3FuZ25jZHlhem5menhlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODExNzQxMDMsImV4cCI6MjA5Njc1MDEwM30.SNitf_3SDa_x07201x5-WPl3wmRM7Ayf6K0BKFMh2UM';
+    const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    (async () => {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) window.location.href = 'dashboard.html';
+    })();
+
+    function showTab(tab) {
+      document.querySelectorAll('.auth-tab').forEach((t, i) => {
+        t.classList.toggle('active', (tab === 'login' && i === 0) || (tab === 'register' && i === 1));
+      });
+      document.getElementById('login-form').classList.toggle('active', tab === 'login');
+      document.getElementById('register-form').classList.toggle('active', tab === 'register');
+    }
+
+    function showAlert(id, msg, type = 'error') {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.className = `alert alert--${type} show`;
+    }
+    function setLoading(btnId, loading) {
+      const btn = document.getElementById(btnId);
+      btn.disabled = loading;
+      btn.innerHTML = loading ? '<span class="spinner"></span>' : (btnId === 'login-btn' ? 'Anmelden' : 'Account erstellen');
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      if (!email || !password) return showAlert('login-alert', 'Bitte alle Felder ausfüllen.');
+      setLoading('login-btn', true);
+      try {
+        const { error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) throw error;
+        window.location.href = 'dashboard.html';
+      } catch (err) {
+        showAlert('login-alert', err.message || 'Login fehlgeschlagen.');
+        setLoading('login-btn', false);
+      }
+    }
+
+    async function handleRegister() {
+      const username = document.getElementById('reg-username').value.trim();
+      const email    = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      if (!username || !email || !password) return showAlert('register-alert', 'Bitte alle Felder ausfüllen.');
+      if (username.length < 3) return showAlert('register-alert', 'Benutzername mindestens 3 Zeichen.');
+      if (password.length < 6) return showAlert('register-alert', 'Passwort mindestens 6 Zeichen.');
+      setLoading('register-btn', true);
+      try {
+        const { data, error } = await sb.auth.signUp({ email, password });
+        if (error) throw error;
+        const { error: profileErr } = await sb.from('users').insert({ id: data.user.id, email, username, points: 100 });
+        if (profileErr) throw profileErr;
+        showAlert('register-alert', '✓ Account erstellt. Du kannst dich jetzt anmelden.', 'success');
+        setLoading('register-btn', false);
+      } catch (err) {
+        showAlert('register-alert', err.message || 'Fehler beim Registrieren.');
+        setLoading('register-btn', false);
+      }
+    }
+
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Enter') return;
+      const active = document.querySelector('.auth-form.active').id;
+      if (active === 'login-form') handleLogin(); else handleRegister();
+    });
+  </script>
+  <script>
+    const loader = document.createElement('div'); loader.id = 'page-loader'; document.body.prepend(loader);
+    let w = 0; const iv = setInterval(() => { w = Math.min(w + Math.random()*15, 90); loader.style.width = w+'%'; }, 120);
+    window.addEventListener('load', () => { clearInterval(iv); loader.classList.add('done'); setTimeout(() => loader.remove(), 400); });
+    const obs = new IntersectionObserver(es => es.forEach(e => { if(e.isIntersecting){e.target.classList.add('visible');obs.unobserve(e.target);}}),{threshold:0.08});
+    document.querySelectorAll('.fade-in').forEach(el => { el.classList.add('reveal'); el.classList.remove('fade-in'); obs.observe(el); });
+  </script>
+</body>
+</html>
